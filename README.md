@@ -1,60 +1,62 @@
-# Projet Images : Gestion et Recherche d’Images
+# Image Management and Retrieval System
 
-Ce projet est une application **client–serveur** permettant de :
+This project is a **client-server** application designed to:
 
-- stocker des images,
-- gérer leurs métadonnées (nom, dimensions),
-- associer des mots-clés aux images,
-- rechercher des images par similarité (histogrammes) ou selon plusieurs critères.
+- store images,
+- manage image metadata (name, dimensions),
+- associate keywords with images,
+- search for images using histogram similarity or multiple filtering criteria.
 
-Le projet est composé de deux parties :
+The project is composed of two parts:
 
-- un **backend Java / Spring Boot** connecté à une base PostgreSQL,
-- un **frontend Vue.js** permettant d’interagir avec les images.
+- a **Java / Spring Boot backend** connected to a PostgreSQL database,
+- a **Vue.js frontend** used to interact with the image collection.
 
 ---
 
-# Auteurs
+# Authors
 
 - **Sahar Aabo-Aljaloo**
 - **Tran Minh Chau Do**
 - **Lea Drion**
 
-Projet réalisé dans le cadre de l'UE _Projet de Développement Logiciel_ (L3 Informatique, Université de Bordeaux).
+Project developed as part of the _Software Development Project_ course (3rd year Computer Science, University of Bordeaux).
 
-## Compatibilité du serveur
+---
 
-Le serveur a été développé avec :
+## Server Compatibility
+
+The server was developed using:
 
 - **Java JDK 21**
 - **Spring Boot 3.5.x**
 - **Spring JDBC**
 - **PostgreSQL**
 
-### Systèmes testés
+### Tested Operating Systems
 
 - Windows 11
 - Ubuntu 22.04
 
 ---
 
-## Compatibilité du client
+## Client Compatibility
 
-Le côté client a été développé avec :
+The client side was developed using:
 
 - **TypeScript**
 - **Vue.js 3.x**
 
-### Navigateurs testés
+### Tested Browsers
 
 - Google Chrome (version 120+)
 - Firefox (version 120+)
 
 ---
 
-# Lancer le projet
+# Running the Project
 
-Le backend et le frontend peuvent être lancés séparément ou ensemble.
+The backend and frontend can be launched separately or together.
 
 ## Backend
 
@@ -65,7 +67,7 @@ mvn clean compile
 mvn spring-boot:run
 ```
 
-Une fois lancé, le serveur backend est accessible sur : http://localhost:8080
+Once started, the backend server is available at: http://localhost:8080
 
 ## Frontend
 
@@ -75,11 +77,11 @@ export PATH=/opt/users/Node.js/bin:$PATH
 npm run dev
 ```
 
-Le client est accessible sur : http://localhost:5173
+The frontend client is available at: http://localhost:5173
 
-## Lancer l’application complète
+## Run the Full Application
 
-Il est également possible de lancer l’application en une seule fois depuis la racine du projet :
+It is also possible to launch the entire application at once from the project root:
 
 ```bash
 source java21.env
@@ -88,30 +90,45 @@ mvn clean install
 mvn --projects backend spring-boot:run
 ```
 
-Cette commande compile le projet et démarre le serveur backend, qui sert ensuite l’application.
-Le projet est alors accessible sur : http://localhost:8080
+This command compiles the project and starts the backend server, which then serves the application.
 
-Si vous rencontrez des erreurs liées aux tests unitaires lors du lancement, vous pouvez forcer l'exécution en ignorant les tests avec l'option -DskipTests :
+The project will then be accessible at: http://localhost:8080
 
-```
+If you encounter errors related to unit tests during startup, you can force execution by skipping tests using the `-DskipTests` option:
+
+```bash
 mvn --projects backend spring-boot:run -DskipTests
 ```
 
-ou sinon désactivez seulement le test BackendApplicationTests.java en ajoutant les 2 lignes suivantes :
+Alternatively, you can disable only the `BackendApplicationTests.java` test by adding the following two lines:
+
+```java
 import org.junit.jupiter.api.Disabled;
+```
 
-et au dessus de @SpringBootTest :
-@Disabled("Empêche le contexte de charger et donc de passer les autres tests")
+and above `@SpringBootTest`:
 
-## Exécuter les tests
+```java
+@Disabled("Prevents the context from loading and blocking other tests")
+```
 
-À cause du cache du système de fichiers réseau, il est fortement recommandé de nettoyer les fichiers générés avant de lancer les tests :
+---
+
+## Running the Tests
+
+Due to network file system caching, it is strongly recommended to clean generated files before running tests:
 
 ```bash
-# Supprimer les anciens fichiers frontend copiés dans le backend
+# Remove previously copied frontend files from the backend
 rm -rf backend/src/main/resources/public/*
 mvn clean
 mvn test
 ```
 
-Si vous avez déjà compilé ou lancé les tests et que vous voulez redémarrer le serveur, pensez à nettoyer les fichiers avec rm -rf backend/src/main/resources/public/\* avant de relancer.
+If you have already compiled or run tests and want to restart the server, remember to clean the files with:
+
+```bash
+rm -rf backend/src/main/resources/public/*
+```
+
+before launching again.
