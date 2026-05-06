@@ -1,0 +1,715 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[french]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc} 
+\usepackage{lmodern}
+\usepackage{mathptmx}
+
+\usepackage{amsmath}
+\usepackage{etoolbox}
+\usepackage{float}
+\usepackage{geometry}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,      
+    urlcolor=cyan,
+    pdftitle={Projet de Développement Logiciel - Cahier des besoins},
+    pdfpagemode=FullScreen,
+    }
+\usepackage{graphicx}
+%\usepackage[disable]{todonotes}
+\usepackage{todonotes}
+\usepackage{titlesec}
+\titleformat*{\section}{\Large\bfseries\sffamily}
+\titleformat*{\subsection}{\large\bfseries\sffamily}
+\titleformat*{\subsubsection}{\itshape\subsubsectionfont}
+
+\geometry{margin=2cm}
+
+\newcounter{besoin}
+
+% Descriptif des besoins:
+% 1 - Label du besoin pour référencement 
+% 2 - Titre du besoin
+% 3 - Description
+% 4 - Gestion d'erreurs
+% 5 - Spécifications tests
+\newcommand{\besoin}[5]{%
+  \refstepcounter{besoin}%
+  \fbox{\parbox{0.95\linewidth}{%
+    \begin{center}\label{besoin:#1}\textbf{\sffamily Besoin~\thebesoin~: #2}\end{center}
+    \ifstrempty{#3}{}{\textbf{Description~:} #3\par}
+    \vspace{0.5em}
+    \ifstrempty{#4}{}{\textbf{Gestion d'erreurs~:} #4\par}
+    \vspace{0.5em}
+    \ifstrempty{#5}{}{\textbf{Tests~:} #5\par}
+  }}
+}
+
+\newcommand{\refBesoin}[1]{%
+  Besoin~\ref{besoin:#1}%
+}
+
+\title{\sffamily \textbf{Projet de Développement Logiciel}}
+\author{L3 Informatique -- Université de Bordeaux}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+
+\section{Introduction}
+
+Ce document présente les besoins nécessaires au développement d'une application
+de recherche d'image par similarité avec une architecture de type client-serveur s'appuyant sur une base de données pour l'indexation des images.
+Afin de permettre aux groupes d'approfondir un sujet qui les intéresse plus
+particulièrement, on propose la structure suivante.
+
+\begin{description}
+\item[Noyau commun :] Chaque groupe devra réaliser l'implémentation du fonctionnement central de l'application client-serveur. Elle est décrite dans la section~\ref{sec:kernel}. Notez qu'une partie des besoins a été développée dans les TP communs. Le code du noyau commun fera l'objet d'un rendu intermédiaire.
+  
+\item [Extensions :] Cette section présente l’ensemble des fonctionnalités additionnelles développées dans le cadre du second rendu.  
+Ces extensions ont pour objectif d’enrichir l’application, en ajoutant diverses fonctionnalités telles que le renommage d’image ou l’application de filtres de couleurs.
+
+\end{description}
+
+L'application permet de traiter les images couleur enregistrées aux formats suivants :
+
+\begin{itemize}
+\item \verb!JPEG!
+\item \verb!PNG!
+\end{itemize}
+
+
+
+\section{\label{sec:kernel}Noyau commun}
+
+\subsection{Serveur}
+
+\besoin{server:initImages}
+{Initialiser un ensemble d'images présentes sur le serveur}
+{
+  Lorsque le serveur est lancé, il doit charger toutes les images présentes à l'intérieur du dossier \verb!images! et les indexer dans une base de données s'elles n'y sont pas déjà présentes (cf. \refBesoin{server:indexImage}). Ce dossier \verb!images! doit exister à l'endroit où est lancé le serveur. Seuls les fichiers images correspondants aux formats d'image reconnus doivent être traités. Les sous-dossiers du dossier \verb!images! ne seront pas traités.
+}
+{
+  Si le dossier \verb!images! n'existe pas depuis l'endroit où a été lancé le
+  serveur, une erreur explicite doit être levée.
+}
+{
+  \begin{enumerate}
+  \item Lancement de l'exécutable depuis un environnement vide, une erreur doit
+    se déclencher indiquant que le dossier \verb!images! n'est pas présent.
+  \item Mise en place d'un dossier de test contenant des images aux formats reconnus ainsi que des documents avec des extensions non-reconnues comme étant des images (e.g.,~\verb!.txt!).
+  \end{enumerate}
+}
+
+\besoin{server:manageImages}
+{Gérer les images présentes sur le serveur}
+{  
+    Le serveur gère un ensemble d'images. Il permet d'accéder aux données brutes de chaque image ainsi qu'aux méta-données nécessaires aux réponses aux requêtes (cf. \refBesoin{server:searchByMetadata}). Le serveur peut :
+
+    \begin{enumerate}
+    \item accéder à une image via son identifiant,
+    \item supprimer une image via son identifiant,
+    \item ajouter une image,
+    \item ajouter un mot-clé à une image,
+    \item construire la liste des images disponibles (composée uniquement des méta-données).
+    \end{enumerate}
+
+    Le serveur garantit la persistance des données : le dossier \verb!images! contient à tout moment l'ensemble des images disponibles qui sont également indexées dans la base de données.
+}
+{}
+{}
+
+\besoin{server:indexImage}
+{Indexer une image}
+{
+  Le serveur permet d'indexer une image, c'est-à-dire calculer son descripteur et ajouter dans une base de données un enregistrement correspondant à l'image (identifiant et descripteur). Les descripteurs supportés sont : 
+   \begin{enumerate}
+    \item l'histogramme 1D des orientations du gradient,
+    \item l'histogramme 2D Teinte/Saturation,
+    \item l'histogramme 3D RGB de l'image.
+   \end{enumerate}
+}
+{}
+{}
+
+\besoin{server:searchBySimilarity}
+{Rechercher des images similaires à une image donnée}
+{
+  Le serveur permet de construire la liste triée des \verb!N! images les plus similaires à une image donnée pour un descripteur donné.
+}
+{}
+{}
+
+\besoin{server:searchByMetadata}
+{Rechercher les images possédant une liste d'attributs donnés}
+{
+  Le serveur permet de construire la liste des images possédant un ou plusieurs attributs parmi :
+  \begin{itemize}
+    \item le nom du fichier,
+    \item la taille (largeur ou hauteur) de l'image,
+    \item le format (\verb!JPEG! ou \verb!PNG!),
+    \item un ensemble de mot-clés.
+   \end{itemize}
+}
+{}
+{}
+
+% \newpage
+
+\subsection{Communication}
+
+Pour l'ensemble des besoins, des codes d'erreurs à renvoyer sont précisés dans le paragraphe "Gestion d'erreurs" (à compléter si nécessaire). \\
+
+
+\besoin{comm:listImages}
+{Transférer la liste des images existantes}
+{
+  La liste des images présentes sur le serveur doit être envoyée par le serveur lorsqu'il reçoit une requête \verb!GET! à l'adresse \verb!/images!.
+
+  Le résultat sera fourni au format \verb!JSON!, sous la forme d'un tableau
+  contenant l'identifiant (type \verb!long!) de chaque image.
+}
+{
+  \begin{description}
+  \item[200 OK:] La liste est retournée.
+  \end{description}
+}
+{
+  Pour le dossier de tests spécifié dans \refBesoin{server:initImages}, la
+  réponse attendue doit être comparée à la réponse reçue lors de l'exécution de la commande.
+}
+
+\besoin{comm:create}
+{Ajouter une image}
+{
+  L'envoi d'une requête \verb!POST! à l'adresse \verb!/images! avec
+  des données de type multimedia dans le corps de la requête doit ajouter une
+  image à celles disponibles sur le serveur (voir \refBesoin{server:manageImages}).
+}
+{
+  \begin{description}
+  \item[201 Created:] La requête s'est bien exécutée et l'image est à présent
+    sur le serveur.
+  \item[415 Unsupported Media Type:] La requête a été refusée car le serveur ne
+    supporte pas le format reçu (par exemple \verb!EXR!).
+  \end{description}
+}
+{}
+
+\besoin{comm:retrieve}
+{Récupérer une image}
+{
+  L'envoi d'une requête \verb!GET! à une adresse de la forme \verb!/images/id!
+  doit renvoyer l'image stockée sur le serveur avec l'identifiant \verb!id! (entier positif). En cas de succès, l'image est retournée dans le corps de la réponse.
+}
+{
+  \begin{description}
+  \item[200 OK:] L'image a bien été récupérée.
+  \item[404 Not Found:] Aucune image existante avec l'identifiant \verb!id!.
+  \end{description}
+}
+{}
+
+
+\besoin{comm:delete}
+{Supprimer une image}
+{
+  L'envoi d'une requête \verb!DELETE! à une adresse de la forme \verb!/images/id!
+  doit effacer l'image stockée avec l'identifiant \verb!id! (entier positif). Voir \refBesoin{server:manageImages}.
+}
+{
+  \begin{description}
+  \item[204 No Content:] L'image a bien été effacée.
+  \item[404 Not Found:] Aucune image existante avec l'identifiant \verb!id!.
+  \end{description}
+}
+{}
+
+\besoin{comm:getsimilar}
+{Transférer la liste des images les plus similaires à une image donnée}
+{
+    Lors d'une requête \verb!GET! à une adresse de la forme \verb!/images/id/similar?number=N\&descriptor=DESCR! le serveur envoie la liste des \verb!N! images les plus similaires à l'image d'identifiant \verb!id! selon le descripteur \verb!DESCR!.
+
+    Le résultat sera fourni au format \verb!JSON!, sous la forme d'un tableau d'objets, chacun contenant l'identifiant de l'image et son score de similarité.
+}
+{
+  \begin{description}
+  \item[200 OK:] La requête a bien été traitée, la liste est retournée.
+  \item[400 Bad Request:] La requête ne peut être traitée, par exemple si la valeur du paramètre \verb!descriptor! ne correspond pas à un descripteur disponible.
+  \item[404 Not Found:] Aucune image existante avec l'identifiant \verb!id!.
+  \end{description}
+}
+{}
+
+\besoin{comm:getMetadata}
+{Récupérer les méta-données d'une image}
+{
+    Lors d'une requête \verb!GET! à une adresse de la forme \verb!/images/id/metadata! le serveur envoie la liste des méta-données de l'image d'identifiant \verb!id!.
+
+    Le résultat sera fourni au format \verb!JSON!, sous la forme d'un objet contenant :
+    \begin{description}
+      \item[Name:] Le nom du fichier qui a servi à construire l'image (type \verb!string!)
+      \item[Type:] Le type de l'image (type \verb!org.springframework.http.MediaType!) 
+      \item[Size:] Une description de la taille de l'image, par exemple \verb!640*480! pour une image de $640 \times 480$ pixels (type \verb!string!)
+      \item[Keywords:] Un tableau contenant les mots-clés (type \verb!string!) associés à l'image.
+    \end{description}
+
+}
+{
+  \begin{description}
+  \item[200 OK:] La requête a bien été traitée, les méta-données sont retournées.
+  \item[404 Not Found:] Aucune image existante avec l'identifiant \verb!id!.
+  \end{description}
+}
+{}
+
+\besoin{comm:addKeyword}
+{Ajout d'un mot-clé à une image}
+{
+    Lors d'une requête \verb!PUT! à une adresse de la forme \verb!/images/id/keywords?tag=TAG! le serveur ajoute le mot-clé \verb!TAG! à l'image d'identifiant \verb!id!.
+}
+{
+  \begin{description}
+  \item[204 No Content:] Le mot-clé est ajouté à l'image.
+  \item[404 Not Found:] Aucune image existante avec l'identifiant \verb!id!.
+  \end{description}
+}
+{}
+
+\besoin{comm:deleteKeyword}
+{Suppression d'un mot-clé d'une image}
+{
+    Lors d'une requête \verb!DELETE! à une adresse de la forme \verb!/images/id/keywords?tag=TAG! le serveur supprime le mot-clé \verb!TAG! de l'image d'identifiant \verb!id!.
+}
+{
+  \begin{description}
+  \item[204 No Content:] Le mot-clé est supprimé de l'image.
+  \item[400 Bad Request:] La requête ne peut être traitée si la valeur du paramètre \verb!tag! n'est pas un mot-clé associé à l'image.
+  \item[404 Not Found:] Aucune image existante avec l'identifiant \verb!id!.
+  \end{description}
+}
+{}
+
+\besoin{comm:getKeywords}
+{Transférer la liste des mots-clés}
+{
+    Lors d'une requête \verb!GET! à une adresse de la forme \verb!/images/keywords!, le serveur envoie la liste de tous les mot-clés attribués aux images du serveur.
+
+    Le résultat sera fourni au format \verb!JSON!, sous la forme d'un tableau contenant les mots-clés.
+}
+{
+  \begin{description}
+  \item[200 OK:] La requête a bien été traitée, la liste de mot-clés est retournée.
+  \end{description}
+}
+{}
+
+\besoin{comm:searchKeyword}
+{Transférer la liste des images possédant certains attributs}
+{
+    Lors d'une requête \verb!GET! à une adresse de la forme \verb!/images/search! avec une liste d'attributs (cf. \refBesoin{server:searchByMetadata}) au format \verb!JSON! dans le corps de la requête, le serveur envoie la liste des images possédant ces attributs.
+
+    Le résultat sera fourni au format \verb!JSON!, sous la forme d'un tableau contenant les identifiants de chaque image (comme pour le \refBesoin{comm:listImages}).
+}
+{
+  \begin{description}
+  \item[200 OK:] La requête a bien été traitée, la liste d'images est retournée.
+  \item[404 Not Found:] Aucune image existante trouvée.
+  \end{description}
+}
+{}
+
+% \newpage
+
+\subsection{Client}
+Les actions que peut effectuer l'utilisateur côté client induisent des requêtes envoyées au serveur. En cas d'échec d'une requête, le client doit afficher un message d'erreur explicatif.\\
+
+\besoin{client:viewImages}
+{Parcourir les images disponibles sur le serveur}
+{
+  L'utilisateur peut visualiser les images disponibles sur le serveur. La présentation visuelle peut prendre la forme d'un carroussel ou d'une galerie d'images. On suggère que chaque vignette contenant une image soit de taille fixe (relativement à la page affichée). Suivant la taille de l'image initiale la vignette sera complètement remplie en hauteur ou en largeur.
+}
+{}
+{}
+
+\besoin{client:selectImage}
+{Sélectionner une image et afficher les images similaires}
+{
+  L'utilisateur peut cliquer sur la vignette correspondant à une image. L'image est affichée sur la page. L'utilisateur peut visualiser les méta-données de l'image. L'utilisateur peut choisir d'afficher les images similaires disponibles. Il peut préciser le nombre d'images similaires à afficher et le descripteur utilisé pour la mesure de similarité. Pour chaque image similaire est affiché un score de similarité.
+}
+{}
+{}
+
+\besoin{client:saveImage}
+{Enregistrer une image sur disque}
+{
+  L'utilisateur peut sauvegarder dans son système de fichier une image chargée.
+}
+{}
+{}
+
+\besoin{client:createImage}
+{Ajouter une image aux images disponibles sur le serveur}
+{
+  L'utilisateur peut ajouter une image choisie dans son système de fichier aux images disponibles sur le serveur. Cet ajout est persistant (un fichier est ajouté côté serveur).
+}
+{}
+{}
+
+\besoin{client:delete}
+{Supprimer une image}
+{
+  L'utilisateur peut choisir de supprimer une image . Elle n'apparaîtra plus dans les images disponibles sur le serveur. Cette suppression est persistante (un fichier est supprimé côté serveur).
+}
+{}
+{}
+
+\besoin{client:addKeyword}
+{Ajouter un mot-clé à une image}
+{
+  L'utilisateur peut ajouter à une image préalablement sélectionnée un mot-clé sous la forme d'une chaîne de caractères libre ou issue de la liste des mots-clés déjà connues par le serveur (cf. \refBesoin{comm:getKeywords}).
+}
+{}
+{}
+
+\besoin{client:deleteKeyword}
+{Supprimer un mot-clé d'une image}
+{
+  L'utilisateur peut supprimer un mot-clé associé à une image préalablement sélectionnée.
+}
+{}
+{}
+
+
+\besoin{client:search}
+{Rechercher une image par ses attributs}
+{
+  Le client doit proposer une interface de recherche permettant à l'utilisateur de n'afficher que les images associées à une liste d'attributs (cf. \refBesoin{server:searchByMetadata}).
+}
+{}
+{}
+
+\subsection{Besoins non-fonctionnels}
+
+\besoin{bnf:ci}
+{Intégration continue}
+{
+  Les outils de Gitlab permettant le développement partagé et l'intégration continue seront utilisés pour :
+  \begin{itemize}
+    \item le versionnage,
+    \item la gestion des tickets,
+    \item la compilation de l'application,
+    \item l'exécution des tests.
+  \end{itemize}
+  
+}
+{}
+{}
+
+
+\besoin{bnf:serverCompatibility}
+{Compatibilité du serveur}
+{
+  La partie serveur de l'application sera écrite en Java (JDK 21) avec les
+  bibliothèques suivantes:
+  \begin{itemize}
+  \item \verb!org.springframework.boot (3.5.x)!
+  \item \verb!org.boofcv!
+  \item \verb!org.postgresql!
+  \item \verb!com.pgvector!
+  \end{itemize}
+
+  La base de données utilisée sera PostgreSQL avec l'extension \verb!pgvector!. Spring JDBC sera utilisé pour faire le lien avec la base.\\
+
+  Le fonctionnement du serveur devra être éprouvé sur au moins un des environnements suivants :
+  \begin{itemize}
+  \item Windows $\ge$ 10
+  \item Ubuntu $\ge$ 20.04
+  \item Debian Bookworm
+  \item MacOS $\ge$ 11
+  \end{itemize}
+}
+{}
+{}
+
+\besoin{bnf:clientCompatibility}
+{Compatibilité du client}
+{
+  Le client sera écrit en TypeScript et s'appuiera sur la version \verb!3.x! du
+  framework \verb!Vue.js!.\\
+
+  Le client devra être testé sur au moins l'un des navigateurs Web suivants,
+  la version à utiliser n'étant pas imposée :
+  \begin{itemize}
+  \item Safari
+  \item Google Chrome
+  \item Firefox
+  \end{itemize}
+}
+{}
+{}
+
+\besoin{bnf:documentation}
+{Documentation d'installation et de test}
+{
+  La racine du projet devra contenir un fichier \verb!README.md! indiquant au
+  moins les informations suivantes:
+  \begin{itemize}
+  \item Système(s) d'exploitation sur lesquels votre serveur a été testé, voir
+    \refBesoin{bnf:serverCompatibility}.
+  \item Navigateur(s) web sur lesquels votre client a été testé incluant la
+    version de celui-ci, voir \refBesoin{bnf:clientCompatibility}.
+  \end{itemize}
+  
+}
+{}
+{}
+\section{Extensions}
+
+Cette section présente l’ensemble des fonctionnalités additionnelles développées dans le cadre du second rendu.  
+Ces extensions ont pour objectif d’enrichir l’application, en ajoutant diverses fonctionnalités telles que le renommage d’image ou l’application de filtres de couleurs.
+
+
+\subsection{Serveur}
+
+\besoin{srv:rename}
+{Renommer une image côté serveur}
+{
+  Le serveur permet de renommer une image existante.  
+  Le nouveau nom est mis à jour dans la base de données et dans le dossier \texttt{images}.
+}
+{
+  \begin{description}
+    \item[200 OK:] Nom mis à jour.
+    \item[400 Bad Request:] Nom invalide.
+    \item[404 Not Found:] Image inexistante.
+  \end{description}
+}
+{}
+
+\besoin{srv:deleteAll}
+{Suppression globale des images}
+{
+  Le serveur propose une opération permettant de supprimer toutes les images stockées.  
+  Cette action supprime les fichiers du dossier \texttt{images} ainsi que les entrées correspondantes dans la base.
+}
+{
+  \begin{description}
+    \item[204 No Content:] Toutes les images ont été supprimées.
+    \item[500 Internal Server Error:] Erreur lors de la suppression.
+  \end{description}
+}
+{}
+
+\besoin{srv:multiUpload}
+{Ajout simultané de plusieurs images}
+{
+  Le serveur accepte l’envoi de plusieurs images dans une même requête ou dans une série de requêtes automatisées.  
+  Chaque image est traitée individuellement : sauvegarde, indexation, calcul des descripteurs.
+}
+{
+  \begin{description}
+    \item[201 Created:] Toutes les images valides ont été ajoutées.
+    \item[415 Unsupported Media Type:] Une ou plusieurs images possèdent un format non supporté.
+    \item[500 Internal Server Error:] Erreur lors du traitement d’un fichier.
+  \end{description}
+}
+{}
+
+
+\besoin{srv:stats}
+{Statistiques globales}
+{
+  Le serveur calcule et expose des statistiques globales :  
+  \begin{itemize}
+    \item nombre total d’images,
+    \item nombre moyen de mots-clés,
+    \item formats les plus utilisés,
+    \item taille moyenne des images.
+  \end{itemize}
+}
+{}{}
+
+\subsection{Communication}
+
+\besoin{api:rename}
+{Route de renommage d’image}
+{
+  PUT \texttt{/images/id/rename?name=NEWNAME}  
+  Renomme l’image d’identifiant \texttt{id}.
+}
+{
+  \begin{description}
+    \item[200 OK:] Nom mis à jour.
+    \item[400 Bad Request:] Nom invalide.
+    \item[404 Not Found:] Image inexistante.
+  \end{description}
+}
+{}
+
+\besoin{api:deleteAll}
+{Route de suppression globale}
+{
+  DELETE \texttt{/images}  
+  Supprime toutes les images du serveur.
+}
+{
+  \begin{description}
+    \item[204 No Content:] Suppression effectuée.
+    \item[500 Internal Server Error:] Erreur interne.
+  \end{description}
+}
+{}
+
+\besoin{api:multiUpload}
+{Route d’upload multiple}
+{
+  POST \texttt{/images/multiple}  
+  Reçoit plusieurs fichiers dans une même requête multipart.
+}
+{
+  \begin{description}
+    \item[201 Created:] Images ajoutées.
+    \item[415 Unsupported Media Type:] Format non supporté.
+  \end{description}
+}
+{}
+
+\besoin{api:stats}
+{Route des statistiques}
+{
+  GET \texttt{/stats} retourne les statistiques globales du serveur, incluant :
+  \begin{itemize}
+    \item le nombre total d’images ;
+    \item le nombre moyen de mots-clés par image / le nombre de mots-clés général;
+    \item la taille moyenne des images;
+    \item etc.
+  \end{itemize}
+}
+{}{}
+
+\subsection{Client}
+
+\besoin{cli:filterByKeyword}
+{Filtrer les images par mot-clé}
+{
+  Depuis la galerie ou la page d’une image, un clic sur un mot-clé filtre automatiquement les images correspondantes.  
+  Le filtrage est effectué côté client.
+}
+{
+  \begin{description}
+    \item[200 OK:] Images filtrées affichées.
+    \item[404 Not Found:] Aucun résultat.
+  \end{description}
+}
+{}
+
+\besoin{cli:themes}
+{Thèmes de couleurs personnalisables}
+{
+  Le client propose plusieurs thèmes visuels.  
+  Le choix est sauvegardé localement.
+}
+{}{}
+
+\besoin{cli:zoom}
+{Zoom interactif}
+{
+  C Un clic gauche sur une image permet d’agrandir puis de réduire l’affichage de l’image. Le zoom est appliqué côté client uniquement.
+}
+{}{}
+
+\besoin{cli:filters}
+{Filtres visuels (contraste, luminosité)}
+{
+  L’utilisateur peut ajuster contraste et luminosité via des boutons ``+'' et ``--''.  
+  Application côté client uniquement.
+}
+{}{}
+
+\besoin{cli:colors}
+{Filtres de couleur}
+{
+  Application de filtres colorimétriques (noir et blanc, teinte, etc.).  
+  Traitement côté client.
+}
+{}{}
+
+\besoin{cli:downloadIcon}
+{Téléchargement rapide depuis la galerie}
+{
+  Chaque vignette affiche une icône permettant de télécharger directement l’image correspondante.
+}
+{}{}
+
+\besoin{cli:sorting}
+{Tri avancé des images dans la galerie}
+{
+  Tri dans la galerie par ordre croissant ou décroissant du nom, identifiant, taille, nombre de mots-clés, etc.  
+  Tri effectué côté client.
+}
+{}{}
+
+\besoin{cli:galleryJS}
+{Animations et interactions dans la galerie}
+{
+  Ajout d’effets visuels : transitions, hover, affichage dynamique.
+}
+{}{}
+
+\besoin{cli:multiUpload}
+{Upload multiple côté client}
+{
+  L’utilisateur peut sélectionner plusieurs images en une seule fois.  
+  Le client envoie les fichiers au serveur automatiquement.
+}
+{}{}
+
+\besoin{cli:navigation}
+{Navigation entre les images}
+{
+  Depuis la page de détail d’une image, l’utilisateur peut naviguer vers l’image précédente (\texttt{id-1}) ou suivante (\texttt{id+1}).  
+  Cette navigation est effectuée côté client en utilisant la liste des images déjà chargée depuis le serveur.
+}
+{
+  \begin{description}
+    \item[200 OK:] Navigation effectuée correctement.
+    \item[404 Not Found:] L’image précédente ou suivante n’existe pas (début ou fin de liste).
+  \end{description}
+}
+{}
+
+\besoin{cli:game}
+{Mini‑jeu “Trouver l’image la plus similaire”}
+{
+  Le client propose un mini‑jeu où l’utilisateur doit deviner, parmi plusieurs images proposées, laquelle est la plus similaire à une image cible.
+}
+{}{}
+
+\besoin{cli:stats}
+{Affichage des statistiques}
+{
+  Le client affiche les statistiques retournées par le serveur sous forme de tableau ou graphique.
+}
+{}{}
+
+\besoin{cli:dragdrop}
+{Upload par glisser‑déposer}
+{
+  L’utilisateur peut glisser-déposer des images dans la galerie pour les uploader.
+}
+{}{}
+
+\besoin{cli:random}
+{Image aléatoire}
+{
+  Dans la galerie, un bouton sur lequel on peut cliquer pour afficher une image choisie aléatoirement.
+}
+{}{}
+
+\end{document}
